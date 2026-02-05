@@ -1,0 +1,655 @@
+---
+title: "Literature Review Supplementary Information"
+author: "Juan Sebastián Felipe Olmos Núñez, Cristina Adams, Laure Emperaire..."
+date: today
+output-dir: _output
+execute: 
+  echo: false
+format:
+  pdf:
+    toc: true                    
+    toc-depth: 3 
+    lof: true
+    lot: true                
+    number-sections: true        
+    colorlinks: true            
+    geometry:
+      - top=30mm
+      - left=20mm
+      - right=20mm
+      - bottom=30mm
+    fontsize: 11pt
+    documentclass: article
+    papersize: letter
+---
+ 
+{{< pagebreak >}}
+
+# Intro
+
+For this proyect, three jupyter noteboks were developed: 
+
+1. The first notebook documents the data filtering and cleaning process (cleaning.ipynb). It covers the transformation of the initial EBSCO database, the successive screening phases, and the creation of the final document- and community-level datasets.
+
+2. The second notebook presents the analyses conducted on the documents included in the literature review (analysis_documents.ipynb).
+
+3. The third notebook contains the analyses of the communities considered in the literature review (analysis_communities.ipynb).
+
+This document summarizes the computational procedures underlying the literature review for the article “NAME”. The notebooks located in the Preliminary search directory can be consulted for a complete and reproducible description of the workflow.
+
+{{< pagebreak >}}
+
+# Cleaning process
+
+This section describes the main stages of the data cleaning process. For illustrative purposes, only the first five rows and the first three columns of each dataset are displayed.
+
+## EBSCO 
+
+Following the initial search, a large number of records were retrieved from the EBSCO database in XML format. These records were extracted and deduplicated to create the initial document database. Additional variables were then added to support subsequent screening phases, including Study Type, Objectives, Methodology, and Use?.
+
+``` {python}
+#| output: asis
+import xml.etree.ElementTree as ET
+import pandas as pd
+import requests
+import numpy as np
+import openpyxl
+import os
+
+df = pd.read_excel('Research/cleaning_phase/base.xlsx')
+print(f'Documents shape: {df.shape}\n')
+
+df_preview = df.iloc[:3, :3].copy()
+df_preview = df_preview.apply(
+    lambda col: col.map(
+        lambda x: str(x)[:100] + '...' if len(str(x)) > 100 else x
+    )
+)
+
+print(df_preview.to_markdown(index=False))
+print('\n: Base EBSCO database: first 3 rows {#tbl-data-preview tbl-colwidths="[40,30,30]"}')
+```
+
+Following the screening phases, the final set of articles was defined and compiled into a structured spreadsheet used for reference management in Zotero.
+
+```{python}
+#| output: asis
+df_zotero = pd.read_excel('Research/cleaning_phase/screen1.xlsx')
+print(f'Documents` shape : {df_zotero.shape}\n')
+
+df_preview = df_zotero.iloc[:3, :3].copy()
+df_preview = df_preview.apply(
+    lambda col: col.map(
+        lambda x: str(x)[:100] + '...' if len(str(x)) > 100 else x
+    )
+)
+
+# Convert to markdown table
+print(df_preview.to_markdown(index=False))
+print('\n: Table used for Zotero: first 3 rows {#tbl-data-preview tbl-colwidths="[40,30,30]"}')
+```
+
+## Zotero and Creation of the Main Documents
+### Documents spreadsheet
+Following the screening phase conducted in Zotero, we expanded the corpus by including additional documents cited within the initially selected studies. During this process, new variables were added to capture supplementary information, including results, comments on transparency, additional comments, and acquisition strategy. The column originally labeled “Use?” was renamed “Study_source” for clarity and consistency. The resulting dataset was used in the analyses presented in the analysis_documents notebook.
+
+```{python}
+#| output: asis
+df_final_documents = pd.read_excel('Research/data_documents/final_studies.xlsx')
+print(f'Documents` shape : {df_final_documents.shape}\n')
+df_preview = df_final_documents.iloc[:3, :3].copy()
+df_preview = df_preview.apply(
+    lambda col: col.map(
+        lambda x: str(x)[:100] + '...' if len(str(x)) > 100 else x
+    )
+)
+
+# Convert to markdown table
+print(df_preview.to_markdown(index=False))
+print('\n: Final document spreadsheet: first 3 rows {#tbl-data-preview tbl-colwidths="[40,30,30]"}')
+```
+
+### Communities spreadsheet
+
+Finally, information on the communities analyzed in each document was extracted and compiled into a consolidated dataset (final_cases.xlsx). Four documents reported diversity measures at the regional rather than community level. As described in the main text and accompanying notebook, these values were transformed to ensure comparability with community-level observations. This dataset constitutes the basis for the analyses presented in the analysis_communities section.
+
+```{python}
+#| output: asis
+df_final_communities = pd.read_excel('Research/data_community/final_cases.xlsx')
+print(f'Documents` shape : {df_final_communities.shape}\n')
+df_preview = df_final_communities.iloc[:3, :3].copy()
+df_preview = df_preview.apply(
+    lambda col: col.map(
+        lambda x: str(x)[:100] + '...' if len(str(x)) > 100 else x
+    )
+)
+
+# Convert to markdown table
+print(df_preview.to_markdown(index=False))
+print('\n: Final communities spreadsheet: first 3 rows {#tbl-data-preview tbl-colwidths="[40,30,30]"}')
+```
+
+{{< pagebreak >}}
+
+# Document analysis
+
+## Pre-processing
+
+Duplicate records referring to identical underlying data were identified and removed based on manual flagging. Subsequently, the dataset was standardized through the creation of derived variables, the renaming of selected fields, and the harmonization of categorical labels.
+
+
+```{python}
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+import geopandas as gpd
+import os
+```
+
+```{python}
+#| echo: true 
+original = pd.read_excel("Research/data_documents/final_studies.xlsx")
+df = original.copy()
+# Erase the flagged
+df = df[df["redundant"] != "Yes"]
+# Modifications
+df["pubYear"] = df["publicationDate"].astype(str).str[:4].astype(int)
+df["source_clean"] = df["source"].fillna(df["docTypes"])
+# Some namechanging 
+df = df.rename(columns={
+    "language": "Language",
+    "Study Type": "Methods",
+    "source_clean": "Source Type",
+    "docTypes": "Document Type"
+})
+# Clean some parts for better names! 
+df["Methods"] = df["Methods"].replace("Mixed methods", "Mixed")
+# Get all the PhD and Ms documents in one 
+# Group document types
+df["Document Type"] = df["Document Type"].replace({
+    "PhD Thesis": "Thesis",
+    "Ms Thesis": "Thesis",
+})
+```
+
+## Main information
+
+To characterize the composition of the dataset, we conducted a descriptive analysis of key categorical variables, including language, methodological approach, source type, and document type. For each variable, frequency distributions were computed and visualized using horizontal bar plots.
+
+Categories were ordered according to their observed frequencies to facilitate comparison across groups. Absolute counts were displayed along the horizontal axis, and percentages relative to the total number of observations were calculated for each category. These percentages were annotated directly within the corresponding bars to improve interpretability.
+
+```{python}
+#| warning: false
+#| echo: true
+#| fig-cap: ["Language", "Methods", "Source Type", "Document Type"]
+# #Countplot with porcentage inside bars
+categorical_cols = ["Language", "Methods", "Source Type", "Document Type"]
+for col in categorical_cols:
+    plt.figure(figsize=(6, 3))
+
+    order = df[col].value_counts().index
+    counts = df[col].value_counts()
+    total = counts.sum()
+
+    ax = sns.countplot(
+        data=df,
+        y=col,
+        order=order,
+        palette="tab10"
+    )
+
+    plt.xlabel("Count", size=10)
+    plt.ylabel(col, size=10)
+    ax.xaxis.get_major_locator().set_params(integer=True)
+
+    # Percentage inside bars
+    for p, category in zip(ax.patches, order):
+        count = counts[category]
+        percent = 100 * count / total
+
+        ax.text(
+            p.get_width() * 0.5,                
+            p.get_y() + p.get_height() / 2,
+            f"{percent:.1f}%",
+            va="center",
+            ha="center",
+            color="white",                  
+            fontsize=6,
+            fontweight="bold"
+        )
+
+    plt.tight_layout()
+    plt.show()
+```
+
+{{< pagebreak >}}
+
+# Community analysis 
+
+## Pre-processing
+
+Columns not required for the analysis (reference information and additional observations) were removed. Variables expected to be numerical—specifically those related to community- and household-level richness and diversity indices—were explicitly coerced to numeric format. Non-numeric entries were converted to missing values to ensure consistency and prevent downstream errors.
+
+Finally, an additional variable representing the year of data collection was derived from the original collection date by extracting the year component. This variable was used to facilitate temporal analyses of the dataset.
+
+```{python}
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+import geopandas as gpd
+from shapely.geometry import Point
+import os
+```
+
+```{python}
+#| warning: false
+#| echo: true
+original = pd.read_excel("Research/data_community/final_cases.xlsx")
+df = original.copy()
+
+# Remove unnecessary columns
+unn_cols = ['Reference', 'Full Reference','Additional Observations']
+df = df.drop(columns=unn_cols, errors='ignore')
+# Nums and nulls or empty columns
+num_cols = ['Community richness',
+    'Com richnes eq distributed', 'Com richnes for informants',
+    'Household average richness',
+    'Standard deviation of household average richness',
+    'Minimum household richness', 'Maximun household richness',
+    'Simpsom Community', 'Simpsom Household', 'Shannon Community',
+    'Shannon Household', 'Berger-Parker Community',
+    'Berger-Parker Household']
+for col in num_cols:
+    df[col] = pd.to_numeric(df[col], errors='coerce')
+#Aditional column for one year of collection
+df['Year collection'] = df['Date of collection'].apply(lambda x: int(str(x).split('-')[0]))
+```
+
+```{python}
+import re
+# In number of informants we have sometimes numbers, some times values between 0 and 1 and sometimes numbers and in parenthesis their percentage. Create a new column with the percentage and, if available, register the percentage. Let the number of informants in the Number of informants (percentage of community) column.
+
+def extract_percentage(val):
+    if pd.isna(val):
+        return None
+    val_str = str(val).strip()
+    # First case, nothing
+    if val_str.isdigit():
+        return None
+    # Second case, floats
+    try:
+        float_val = float(val_str)
+        if 0 < float_val < 1:
+            return float_val * 100
+        else:
+            return None
+    except ValueError:
+        pass
+    # Third case: n(m%) or n (m%)
+    match = re.search(r'\((\d*\.?\d+)\s*%?\)', val_str)
+    if match:
+        try:
+            return float(match.group(1))
+        except ValueError:
+            return None
+    # Else
+    return None
+def extract_informants(val):
+    if pd.isna(val):
+        return None
+    val_str = str(val).strip()
+    # First case, number
+    if val_str.isdigit():
+        return int(val_str)
+
+    # Second case n(m%) or n (m%)
+    match = re.match(r'^(\d+)\s*\((\d*\.?\d+)\s*%?\)$', val_str)
+    if not match:
+        match = re.match(r'^(\d+)\((\d*\.?\d+)\s*%?\)$', val_str)
+    if match:
+        try:
+            return int(match.group(1))
+        except ValueError:
+            return None
+    # Else
+    return None
+
+df['% of community'] = df['Number of informants (percentage of community)'].apply(extract_percentage)
+df['Number of informants'] = df['Number of informants (percentage of community)'].apply(extract_informants)
+# Get rid of the original column
+df.drop(columns=['Number of informants (percentage of community)'], inplace=True)
+
+#Now, in number of people in the community we have some numbers that refer to people and others that refer to family. Lets separate them in two different columns 
+def extract_number_of_families(val):
+    if pd.isna(val):
+        return None
+    val_str = str(val).strip()
+    match = re.match(r'^(\d+)\s*\(?\s*families\s*\)?$', val_str, flags=re.IGNORECASE)
+    if match:
+        try:
+            return int(match.group(1))
+        except ValueError:
+            return None
+
+    return None
+def extract_number_of_people(val):
+    if pd.isna(val):
+        return None
+    val_str = str(val).strip()
+    if val_str.isdigit():
+        return int(val_str)
+    return None
+
+df['Number of families in the community'] = df['Number of people in the community'].apply(extract_number_of_families)
+df['Number of people in the community'] = df['Number of people in the community'].apply(extract_number_of_people)
+```
+
+## Main information
+
+We first examine missing values. Notably, no missing data were detected. This result is important, as it allows us to proceed with subsequent analyses without concerns related to data completeness.
+
+```{python}
+#| warning: false
+#| echo: true
+#| fig-cap: "Missing Data"
+# Some nulls
+null_percent = (df.isnull().sum() / len(df) * 100).sort_values(ascending=False)
+
+plt.figure(figsize=(8, 6))
+sns.barplot(
+    x=null_percent.values, 
+    y=null_percent.index, 
+    palette="tab10", 
+    hue=null_percent.values, 
+    dodge=False, 
+    legend=False
+)
+
+plt.xlabel('Percentage of Nulls (%)', size=14)
+plt.ylabel('Columns', size=14)
+plt.xlim(0, 100)
+plt.tight_layout()
+plt.show()
+```
+
+During this process we also observe communities distribution by country and their percentage by general ethnic group study 
+
+```{python}
+#| warning: false
+#| echo: true
+#| label: fig-country
+#| fig-cap: "Distribution by country"
+
+value_counts = df['Country'].value_counts(normalize=True) * 100
+# Plot
+plt.figure(figsize=(8, 6))
+sns.barplot(
+    y=value_counts.index,
+    x=value_counts.values,
+    hue=value_counts.index,
+    palette="tab10",
+    legend=False
+)
+
+plt.ylabel('Country', size=18)
+plt.xlabel('Percentage (%)', size=18)
+plt.tight_layout()
+plt.show()
+```
+
+
+
+```{python}
+#| warning: false
+#| echo: true
+#| label: fig-ethnic
+#| fig-cap: "Distribution by ethnic group"
+
+# Colors, consistency
+group_color_order = {
+    'Indigenous': '#1f77b4',
+    'Mixed': '#ff7f0e',    
+    'Other-Traidtional Population': '#2ca02c', 
+    'Not-specified': '#d62728'   
+}
+
+ethnic_percent = df['General ethnic group'].value_counts(
+    normalize=True).sort_values(ascending=False) * 100
+
+# Plot
+fig, ax = plt.subplots(figsize=(8, 2))
+left = 0
+for group, percent in ethnic_percent.items():
+    color = group_color_order.get(group, 'gray') 
+    ax.barh(0, percent, left=left, label=group, color=color)
+    left += percent
+
+ax.set_xlim(0, 100)
+ax.set_yticks([])
+ax.set_xlabel('Percentage (%)', size=14)
+ax.legend(loc='center left', bbox_to_anchor=(1, 0.5))
+plt.tight_layout()
+plt.show()
+```
+
+Temporal patterns in the communities studied were examined, along with the relationship between community richness and household average richness. However, only 48% of the documents report household-level richness values.
+
+```{python}
+#| warning: false
+#| echo: true
+#| fig-cap: "Communities studied for year" 
+# Plots
+group_color_order = {
+    'Indigenous': '#1f77b4',
+    'Mixed': '#ff7f0e',
+    'Other-Traidtional Population': '#2ca02c',
+    'Not-specified': '#d62728'
+}
+
+# Explicit order
+hue_order = ['Indigenous', 'Mixed', 'Other-Traidtional Population', 'Not-specified']
+
+# Plot
+plt.figure(figsize=(6, 4))
+sns.histplot(
+    data=df,
+    x='Year collection',
+    hue='General ethnic group',
+    hue_order=hue_order, 
+    bins=50,
+    edgecolor='black',
+    palette=group_color_order, 
+    multiple='dodge'
+)
+
+plt.xlabel('Year of Collection of the Data', size=14)
+plt.ylabel('Number of Communities', size=14)
+plt.tight_layout()
+plt.show()
+```
+```{python}
+#| warning: false
+#| echo: true
+#| fig-cap: "Household and Community richness relation"
+# Household and Community richness plot
+g = sns.jointplot(
+    data=df,
+    x='Household average richness',
+    y='Community richness',
+    kind='scatter',
+    marginal_kws=dict(fill=True),
+    palette="tab10"
+)
+# Fontsizes
+g.ax_joint.set_xlabel('Household Average Richness', fontsize=14)
+g.ax_joint.set_ylabel('Community Richness', fontsize=14)
+g.ax_joint.tick_params(labelsize=6)
+plt.tight_layout()
+plt.show()
+```
+
+
+
+Finally, we present the analysis of community-level richness. A sensitivity analysis was conducted by comparing richness values derived from informant-based estimates (Com richness for informants) with those obtained under an equally distributed assumption (Com richness equally distributed). We report histograms of richness for both configurations, as well as stratified distributions by ethnic group. Additional graphical outputs showed no substantive differences and are therefore not included here; they can be consulted in the accompanying notebook.
+
+```{python}
+#| echo: true
+#| warning: false
+#| fig-cap: ["Frequency of richness for each column", "Frequency of richness for each column for Indigenous and Other traditional Population"]
+
+def compare_distributions(df: pd.DataFrame, col1, col2):
+    """
+    Compares the two columns side by side with:
+    - Descriptive statistics comparison
+    - General Histograms + Boxplots
+    - Histograms + Boxplots by Ethnic Group
+    """
+    
+    # Comparative statistics:
+    stats_comparison = pd.DataFrame({
+        col1: {
+            "Mean": df[col1].mean(),
+            "Median": df[col1].median(),
+            "Std Dev": df[col1].std(),
+            "Min": df[col1].min(),
+            "Max": df[col1].max()
+        },
+        col2: {
+            "Mean": df[col2].mean(),
+            "Median": df[col2].median(),
+            "Std Dev": df[col2].std(),
+            "Min": df[col2].min(),
+            "Max": df[col2].max()
+        }
+    }).round(2)
+    
+    print("Comparative statistics:")
+    print(stats_comparison)
+    print("\n")
+    #print("General histograms+boxplots")
+    #print("\n")
+    
+    tab10_blue = plt.get_cmap('tab10').colors[0]
+    
+    fig, axs = plt.subplots(2, 2, figsize=(16, 10), 
+                            gridspec_kw={'height_ratios': [3, 1]})
+    
+    # col
+    sns.histplot(data=df, x=col1, bins=50, kde=True, ax=axs[0, 0], 
+                 edgecolor='black', color=tab10_blue)
+    axs[0, 0].set_xlabel("")
+    axs[0, 0].set_ylabel("Frequency", fontsize=18)
+    #axs[0, 0].set_title(col1, fontsize=16, fontweight='bold')
+    axs[0, 0].tick_params(axis='x', bottom=False, labelbottom=False)
+    
+    sns.boxplot(data=df, x=col1, ax=axs[1, 0], color=tab10_blue)
+    axs[1, 0].set_xlabel(col1, fontsize=18)
+    axs[1, 0].tick_params(axis='y', which='both', length=0)
+    
+    # col
+    sns.histplot(data=df, x=col2, bins=50, kde=True, ax=axs[0, 1], 
+                 edgecolor='black', color=tab10_blue)
+    axs[0, 1].set_xlabel("")
+    axs[0, 1].set_ylabel("")
+    #axs[0, 1].set_title(col2, fontsize=16, fontweight='bold')
+    axs[0, 1].tick_params(axis='x', bottom=False, labelbottom=False)
+    
+    sns.boxplot(data=df, x=col2, ax=axs[1, 1], color=tab10_blue)
+    axs[1, 1].set_xlabel(col2, fontsize=18)
+    axs[1, 1].tick_params(axis='y', which='both', length=0)
+    
+    plt.tight_layout()
+    plt.show()
+    
+    print("\n")
+    #print("histograms+boxplots By ethnic group")
+    #print("\n")
+    
+    filtered = df[df['General ethnic group'].isin(['Indigenous', 'Other-Traidtional Population'])]
+    
+    group_color_order = {
+        'Indigenous': '#1f77b4',
+        'Mixed': '#ff7f0e',
+        'Other-Traidtional Population': '#2ca02c',
+        'Not-specified': '#d62728'
+    }
+    
+    fig, axs = plt.subplots(2, 2, figsize=(16, 10), 
+                            gridspec_kw={'height_ratios': [2, 1]})
+    
+    # col
+    sns.histplot(
+        data=filtered, x=col1, hue='General ethnic group',
+        bins=50, kde=True, element='step',
+        palette=group_color_order, ax=axs[0, 0]
+    )
+    axs[0, 0].set_xlabel("")
+    axs[0, 0].set_ylabel("Frequency", fontsize=18)
+    #axs[0, 0].set_title(col1, fontsize=16, fontweight='bold')
+    axs[0, 0].tick_params(axis='x', bottom=False, labelbottom=False)
+    
+    sns.boxplot(
+        data=filtered, y='General ethnic group', x=col1,
+        palette=group_color_order, ax=axs[1, 0]
+    )
+    axs[1, 0].set_xlabel(col1, fontsize=18)
+    axs[1, 0].set_ylabel("")
+    
+    # col
+    sns.histplot(
+        data=filtered, x=col2, hue='General ethnic group',
+        bins=50, kde=True, element='step',
+        palette=group_color_order, ax=axs[0, 1]
+    )
+    axs[0, 1].set_xlabel("")
+    axs[0, 1].set_ylabel("")
+    #axs[0, 1].set_title(col2, fontsize=16, fontweight='bold')
+    axs[0, 1].tick_params(axis='x', bottom=False, labelbottom=False)
+    
+    sns.boxplot(
+        data=filtered, y='General ethnic group', x=col2,
+        palette=group_color_order, ax=axs[1, 1]
+    )
+    axs[1, 1].set_xlabel(col2, fontsize=18)
+    axs[1, 1].set_ylabel("")
+    axs[1, 1].set_yticklabels([])
+    
+    plt.tight_layout()
+    plt.show()
+    
+    # Final comparative statistics by ethnic group
+    ethnic_stats_col1 = (
+        filtered.groupby('General ethnic group')[col1]
+        .agg(['mean', 'median', 'std', 'min', 'max'])
+        .round(2)
+    )
+    
+    ethnic_stats_col2 = (
+        filtered.groupby('General ethnic group')[col2]
+        .agg(['mean', 'median', 'std', 'min', 'max'])
+        .round(2)
+    )
+    
+    print("\ncomparative statistics by ethnic group")
+    print(f"\n{col1}:")
+    print(ethnic_stats_col1)
+    print(f"\n{col2}:")
+    print(ethnic_stats_col2)
+
+compare_distributions(df, 'Com richnes for informants', 'Com richnes eq distributed')
+```
+
+
+We observe that when richness is equally distributed, the data tend to concentrate more around the mean, although the difference is small. This pattern is reflected in the mean and standard deviation of both configurations. The effect is more pronounced for Indigenous groups, for which the mean richness is lower under the equally distributed assumption (28.85) compared to the overlapping configuration that accounts for sampling effects (34.7).
+
+{{< pagebreak >}}
+
+# Conclusion
+
+Most conclusions are presented in the main paper; however, two aspects merit further discussion here: the relationship between richness at the community and household levels, and the sensitivity analysis.
+
+First, our results are consistent with previous studies based on non-systematic reviews (Olmos 2025; Hirata Sanches 2019). Similar relationships have also been reported in simulation-based studies (Olmos 2025; Hirata Sanches 2019–2022). Nevertheless, as discussed in the main text, additional high-quality data are required to confirm this hypothesis.
+
+Regarding the sensitivity analysis, richness values influenced by sampling effects exhibit a more dispersed distribution, whereas the equally distributed assumption leads to lower mean values and reduced variability. Overall, our results suggest that sampling methods have a detectable, albeit modest, effect on observed richness patterns.

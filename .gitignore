@@ -1,0 +1,17 @@
+# --- Quarto & Jupyter ---
+.quarto/
+_site/
+_book/
+_frozen/
+*_files/
+.ipynb_checkpoints/
+
+# --- Python & Environments ---
+__pycache__/
+.env
+.venv/
+env/
+
+# --- System & Logs ---
+*.log
+.DS_Store

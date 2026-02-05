@@ -1,0 +1,15 @@
+name: LRManioc2025
+channels:
+- conda-forge
+- defaults
+dependencies: 
+- python
+- pandas
+- openpyxl
+- numpy
+- requests
+- notebook
+- matplotlib
+- seaborn
+- geopandas
+- tabulate
