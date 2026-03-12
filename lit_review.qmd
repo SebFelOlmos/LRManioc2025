@@ -186,41 +186,80 @@ Categories were ordered according to their observed frequencies to facilitate co
 # #Countplot with porcentage inside bars
 categorical_cols = ["Language", "Methods", "Source Type", "Document Type"]
 for col in categorical_cols:
-    plt.figure(figsize=(6, 3))
+    if col == "Source Type":
+        plt.figure(figsize=(6, 3))
 
-    order = df[col].value_counts().index
-    counts = df[col].value_counts()
-    total = counts.sum()
+        order = df[col].value_counts().index
+        order = order[0:3]
+        counts = df[col].value_counts()
+        
+        total = counts.sum()
 
-    ax = sns.countplot(
-        data=df,
-        y=col,
-        order=order,
-        palette="tab10"
-    )
-
-    plt.xlabel("Count", size=10)
-    plt.ylabel(col, size=10)
-    ax.xaxis.get_major_locator().set_params(integer=True)
-
-    # Percentage inside bars
-    for p, category in zip(ax.patches, order):
-        count = counts[category]
-        percent = 100 * count / total
-
-        ax.text(
-            p.get_width() * 0.5,                
-            p.get_y() + p.get_height() / 2,
-            f"{percent:.1f}%",
-            va="center",
-            ha="center",
-            color="white",                  
-            fontsize=6,
-            fontweight="bold"
+        ax = sns.countplot(
+            data=df,
+            y=col,
+            order=order,
+            palette="tab10"
         )
 
-    plt.tight_layout()
-    plt.show()
+        plt.xlabel("Count", size=10)
+        plt.ylabel(col, size=10)
+        ax.xaxis.get_major_locator().set_params(integer=True)
+
+        # Percentage inside bars
+        for p, category in zip(ax.patches, order):
+            count = counts[category]
+            percent = 100 * count / total
+
+            ax.text(
+                p.get_width() * 0.5,                
+                p.get_y() + p.get_height() / 2,
+                f"{percent:.1f}%",
+                va="center",
+                ha="center",
+                color="white",                  
+                fontsize=6,
+                fontweight="bold"
+            )
+
+        plt.tight_layout()
+        plt.show()
+    else:
+        plt.figure(figsize=(6, 3))
+
+        order = df[col].value_counts().index
+        counts = df[col].value_counts()
+        total = counts.sum()
+
+        ax = sns.countplot(
+            data=df,
+            y=col,
+            order=order,
+            palette="tab10"
+        )
+
+        plt.xlabel("Count", size=10)
+        plt.ylabel(col, size=10)
+        ax.xaxis.get_major_locator().set_params(integer=True)
+
+        # Percentage inside bars
+        for p, category in zip(ax.patches, order):
+            count = counts[category]
+            percent = 100 * count / total
+
+            ax.text(
+                p.get_width() * 0.5,                
+                p.get_y() + p.get_height() / 2,
+                f"{percent:.1f}%",
+                va="center",
+                ha="center",
+                color="white",                  
+                fontsize=6,
+                fontweight="bold"
+            )
+
+        plt.tight_layout()
+        plt.show()
 ```
 
 {{< pagebreak >}}
