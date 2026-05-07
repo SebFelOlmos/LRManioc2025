@@ -3,6 +3,7 @@ title: "Literature Review Supplementary Information"
 author: "Juan Sebastián Felipe Olmos Núñez, Cristina Adams, Laure Emperaire..."
 date: today
 output-dir: _output
+bibliography: "Mi biblioteca.bib"
 execute: 
   echo: false
 format:
@@ -387,7 +388,7 @@ df['Number of people in the community'] = df['Number of people in the community'
 
 ## Main information
 
-We first examine missing values. Notably, no missing data were detected. This result is important, as it allows us to proceed with subsequent analyses without concerns related to data completeness.
+We first examine missing values. Notably, there are missing data. This result is important, as it constrains our future analysis.
 
 ```{python}
 #| warning: false
@@ -689,6 +690,11 @@ We observe that when richness is equally distributed, the data tend to concentra
 
 Most conclusions are presented in the main paper; however, two aspects merit further discussion here: the relationship between richness at the community and household levels, and the sensitivity analysis.
 
-First, our results are consistent with previous studies based on non-systematic reviews (Olmos 2025; Hirata Sanches 2019). Similar relationships have also been reported in simulation-based studies (Olmos 2025; Hirata Sanches 2019–2022). Nevertheless, as discussed in the main text, additional high-quality data are required to confirm this hypothesis.
+First, our results are consistent with previous studies based on non-systematic reviews [@olmos-nunezAgrobiodiversidadeEmSistemas2025; @sanchesIntegratedModelStudy2022]. Similar relationships have also been reported in simulation-based studies [@sanchesModelagemBaseadaEm2019]. Nevertheless, as discussed in the main text, additional high-quality data are required to confirm this hypothesis.
 
 Regarding the sensitivity analysis, richness values influenced by sampling effects exhibit a more dispersed distribution, whereas the equally distributed assumption leads to lower mean values and reduced variability. Overall, our results suggest that sampling methods have a detectable, albeit modest, effect on observed richness patterns.
+
+# References
+
+::: {#refs}
+:::
