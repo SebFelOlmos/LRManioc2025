@@ -67,7 +67,15 @@ The computational environment is specified in `environment.yml` and can be recre
 Rendered outputs are included for reference, while all analyses can be reproduced from the source files.
 
 ---
+## Citation and further comments
 
+If you use this repository in research or teaching, please cite:
+
+> Olmos-Núñez, S. F. *LRManioc2025: Literature review and meta-analysis on manioc diversity and documentation*.
+
+Citation information will be updated upon publication and DOI registration.
+
+---
 ## License
 
 This repository is released under the MIT License.  

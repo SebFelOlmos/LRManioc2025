@@ -36,7 +36,7 @@ For this proyect, three jupyter noteboks were developed:
 
 3. The third notebook contains the analyses of the communities considered in the literature review (analysis_communities.ipynb).
 
-This document summarizes the computational procedures underlying the literature review for the article “NAME”. The notebooks located in the Preliminary search directory can be consulted for a complete and reproducible description of the workflow.
+This document summarizes the computational procedures underlying the literature review for the article “Cassava agrobiodiversity in traditional communities in South America: the need for a common methodological framework”. The notebooks located in the Preliminary search directory can be consulted for a complete and reproducible description of the workflow.
 
 {{< pagebreak >}}
 
