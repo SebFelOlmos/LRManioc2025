@@ -1,6 +1,5 @@
 ---
 title: "Literature Review Supplementary Information"
-author: "Juan Sebastián Felipe Olmos Núñez, Cristina Adams, Laure Emperaire..."
 date: today
 output-dir: _output
 bibliography: "Mi biblioteca.bib"
@@ -289,6 +288,8 @@ import os
 original = pd.read_excel("Research/data_community/final_cases.xlsx")
 df = original.copy()
 
+# Change column name
+df = df.rename(columns={'General ethnic group': 'General Cultural Group'})
 # Remove unnecessary columns
 unn_cols = ['Reference', 'Full Reference','Additional Observations']
 df = df.drop(columns=unn_cols, errors='ignore')
@@ -414,7 +415,7 @@ plt.tight_layout()
 plt.show()
 ```
 
-During this process we also observe communities distribution by country and their percentage by general ethnic group study 
+During this process we also observe communities distribution by country and their percentage by General Cultural Group study 
 
 ```{python}
 #| warning: false
@@ -455,7 +456,7 @@ group_color_order = {
     'Not-specified': '#d62728'   
 }
 
-ethnic_percent = df['General ethnic group'].value_counts(
+ethnic_percent = df['General Cultural Group'].value_counts(
     normalize=True).sort_values(ascending=False) * 100
 
 # Plot
@@ -496,7 +497,7 @@ plt.figure(figsize=(6, 4))
 sns.histplot(
     data=df,
     x='Year collection',
-    hue='General ethnic group',
+    hue='General Cultural Group',
     hue_order=hue_order, 
     bins=50,
     edgecolor='black',
@@ -607,7 +608,7 @@ def compare_distributions(df: pd.DataFrame, col1, col2):
     #print("histograms+boxplots By ethnic group")
     #print("\n")
     
-    filtered = df[df['General ethnic group'].isin(['Indigenous', 'Other-Traidtional Population'])]
+    filtered = df[df['General Cultural Group'].isin(['Indigenous', 'Other-Traidtional Population'])]
     
     group_color_order = {
         'Indigenous': '#1f77b4',
@@ -621,7 +622,7 @@ def compare_distributions(df: pd.DataFrame, col1, col2):
     
     # col
     sns.histplot(
-        data=filtered, x=col1, hue='General ethnic group',
+        data=filtered, x=col1, hue='General Cultural Group',
         bins=50, kde=True, element='step',
         palette=group_color_order, ax=axs[0, 0]
     )
@@ -631,7 +632,7 @@ def compare_distributions(df: pd.DataFrame, col1, col2):
     axs[0, 0].tick_params(axis='x', bottom=False, labelbottom=False)
     
     sns.boxplot(
-        data=filtered, y='General ethnic group', x=col1,
+        data=filtered, y='General Cultural Group', x=col1,
         palette=group_color_order, ax=axs[1, 0]
     )
     axs[1, 0].set_xlabel(col1, fontsize=18)
@@ -639,7 +640,7 @@ def compare_distributions(df: pd.DataFrame, col1, col2):
     
     # col
     sns.histplot(
-        data=filtered, x=col2, hue='General ethnic group',
+        data=filtered, x=col2, hue='General Cultural Group',
         bins=50, kde=True, element='step',
         palette=group_color_order, ax=axs[0, 1]
     )
@@ -649,7 +650,7 @@ def compare_distributions(df: pd.DataFrame, col1, col2):
     axs[0, 1].tick_params(axis='x', bottom=False, labelbottom=False)
     
     sns.boxplot(
-        data=filtered, y='General ethnic group', x=col2,
+        data=filtered, y='General Cultural Group', x=col2,
         palette=group_color_order, ax=axs[1, 1]
     )
     axs[1, 1].set_xlabel(col2, fontsize=18)
@@ -661,13 +662,13 @@ def compare_distributions(df: pd.DataFrame, col1, col2):
     
     # Final comparative statistics by ethnic group
     ethnic_stats_col1 = (
-        filtered.groupby('General ethnic group')[col1]
+        filtered.groupby('General Cultural Group')[col1]
         .agg(['mean', 'median', 'std', 'min', 'max'])
         .round(2)
     )
     
     ethnic_stats_col2 = (
-        filtered.groupby('General ethnic group')[col2]
+        filtered.groupby('General Cultural Group')[col2]
         .agg(['mean', 'median', 'std', 'min', 'max'])
         .round(2)
     )
